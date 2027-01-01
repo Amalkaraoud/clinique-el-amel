@@ -1,0 +1,224 @@
+! Clinique El-Amel - Architecture cible
+! SW-RDC : 2 x C9200L-24P-4X
+! Realise par Amal Karaoud & Mahdi Ghozzi
+! Relu et controle par outils/verifier.py - NON execute sur materiel reel
+! Remplacer chaque <...> par un secret du coffre-fort avant deploiement
+!
+hostname SW-RDC
+no ip domain lookup
+ip domain name elamel.local
+service password-encryption
+no ip http server
+no ip http secure-server
+enable algorithm-type scrypt secret <SECRET_ENABLE>
+username secours privilege 15 algorithm-type scrypt secret <SECRET_SECOURS>
+aaa new-model
+radius server RADIUS-1
+ address ipv4 10.8.60.11 auth-port 1812 acct-port 1813
+ key <CLE_RADIUS>
+aaa authentication login default group radius local
+aaa authorization exec default group radius local
+aaa authentication dot1x default group radius
+aaa authorization network default group radius
+ip ssh version 2
+crypto key generate rsa modulus 3072
+ntp server 10.8.60.10
+logging host 10.8.60.50
+logging trap informational
+snmp-server group SUPERVISION v3 priv
+snmp-server user superviseur SUPERVISION v3 auth sha <AUTH_SNMP> priv aes 256 <PRIV_SNMP>
+ip access-list standard ACL-GESTION
+ permit 10.8.60.50
+ permit 10.8.60.52
+ deny any log
+line con 0
+ exec-timeout 5 0
+line vty 0 15
+ access-class ACL-GESTION in
+ transport input ssh
+ exec-timeout 10 0
+vtp mode transparent
+vlan 10
+ name Administration
+vlan 20
+ name Medical_Consult
+vlan 40
+ name VoIP_Cam
+vlan 50
+ name WiFi_Invites
+vlan 98
+ name Bornes_WiFi
+vlan 99
+ name Gestion
+vlan 999
+ name Parking_Natif
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+spanning-tree portfast bpduguard default
+errdisable recovery cause bpduguard
+errdisable recovery interval 300
+ip dhcp snooping vlan 10,20,40,50,98,99
+no ip dhcp snooping information option
+ip dhcp snooping
+ip arp inspection vlan 10,20,50
+class-map match-any CM-VOIX
+ match dscp ef
+policy-map PM-VOIX
+ class CM-VOIX
+  set dscp ef
+ class class-default
+  set dscp default
+dot1x system-auth-control
+interface range GigabitEthernet1/0/1 - 6
+ description Postes administration
+ switchport mode access
+ switchport access vlan 10
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication event server dead action authorize vlan 10
+ authentication event server alive action reinitialize
+ authentication host-mode multi-auth
+ authentication port-control auto
+ mab
+ dot1x pae authenticator
+interface range GigabitEthernet1/0/7 - 12
+ description Postes medicaux
+ switchport mode access
+ switchport access vlan 20
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication event server dead action authorize vlan 20
+ authentication event server alive action reinitialize
+ authentication host-mode multi-auth
+ authentication port-control auto
+ mab
+ dot1x pae authenticator
+interface range GigabitEthernet1/0/13 - 17
+ description Telephones IP
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ power inline auto max 15400
+ service-policy input PM-VOIX
+interface range GigabitEthernet1/0/18 - 19
+ description Bornes Wi-Fi 6 (802.3at)
+ switchport mode trunk
+ switchport trunk native vlan 98
+ switchport trunk allowed vlan 20,50,98
+ switchport nonegotiate
+ spanning-tree portfast trunk
+ power inline auto max 30000
+interface GigabitEthernet1/0/20
+ description Camera IP (802.3at)
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ switchport protected
+ power inline auto max 30000
+interface range GigabitEthernet1/0/21 - 24
+ description RESERVE
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface range GigabitEthernet2/0/1 - 6
+ description Postes administration
+ switchport mode access
+ switchport access vlan 10
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication event server dead action authorize vlan 10
+ authentication event server alive action reinitialize
+ authentication host-mode multi-auth
+ authentication port-control auto
+ mab
+ dot1x pae authenticator
+interface range GigabitEthernet2/0/7 - 12
+ description Postes medicaux
+ switchport mode access
+ switchport access vlan 20
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ authentication order dot1x mab
+ authentication priority dot1x mab
+ authentication event server dead action authorize vlan 20
+ authentication event server alive action reinitialize
+ authentication host-mode multi-auth
+ authentication port-control auto
+ mab
+ dot1x pae authenticator
+interface range GigabitEthernet2/0/13 - 17
+ description Telephones IP
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ power inline auto max 15400
+ service-policy input PM-VOIX
+interface range GigabitEthernet2/0/18 - 19
+ description Bornes Wi-Fi 6 (802.3at)
+ switchport mode trunk
+ switchport trunk native vlan 98
+ switchport trunk allowed vlan 20,50,98
+ switchport nonegotiate
+ spanning-tree portfast trunk
+ power inline auto max 30000
+interface GigabitEthernet2/0/20
+ description Camera IP (802.3at)
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ spanning-tree portfast
+ storm-control broadcast level pps 500
+ ip dhcp snooping limit rate 15
+ switchport protected
+ power inline auto max 30000
+interface range GigabitEthernet2/0/21 - 24
+ description RESERVE
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+interface TenGigabitEthernet1/1/1
+ description Vers COEUR membre 1
+ channel-group 1 mode active
+ udld port aggressive
+interface TenGigabitEthernet2/1/1
+ description Vers COEUR membre 2
+ channel-group 1 mode active
+ udld port aggressive
+interface Port-channel1
+ description TRUNK vers SW-COEUR
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,40,50,98,99
+ switchport nonegotiate
+ ip dhcp snooping trust
+ ip arp inspection trust
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ ip address 10.8.99.20 255.255.255.0
+ip default-gateway 10.8.99.1
+end

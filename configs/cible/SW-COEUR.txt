@@ -1,0 +1,286 @@
+! Clinique El-Amel - Architecture cible
+! SW-COEUR : 2 x C9500-24Y4C en StackWise Virtual
+! Realise par Amal Karaoud & Mahdi Ghozzi
+! Relu et controle par outils/verifier.py - NON execute sur materiel reel
+! Remplacer chaque <...> par un secret du coffre-fort avant deploiement
+!
+! Etape 1 - a saisir sur CHAQUE membre AVANT la mise en grappe, puis write memory et reload
+!   stackwise-virtual
+!    domain 10
+!   interface range HundredGigE1/0/25 - 26
+!    stackwise-virtual link 1
+!   interface TwentyFiveGigE1/0/24
+!    stackwise-virtual dual-active-detection
+! Etape 2 - configuration commune (apres formation de la grappe)
+!
+hostname SW-COEUR
+no ip domain lookup
+ip domain name elamel.local
+service password-encryption
+no ip http server
+no ip http secure-server
+enable algorithm-type scrypt secret <SECRET_ENABLE>
+username secours privilege 15 algorithm-type scrypt secret <SECRET_SECOURS>
+aaa new-model
+radius server RADIUS-1
+ address ipv4 10.8.60.11 auth-port 1812 acct-port 1813
+ key <CLE_RADIUS>
+aaa authentication login default group radius local
+aaa authorization exec default group radius local
+aaa authentication dot1x default group radius
+aaa authorization network default group radius
+ip ssh version 2
+crypto key generate rsa modulus 3072
+ntp server 10.8.60.10
+logging host 10.8.60.50
+logging trap informational
+snmp-server group SUPERVISION v3 priv
+snmp-server user superviseur SUPERVISION v3 auth sha <AUTH_SNMP> priv aes 256 <PRIV_SNMP>
+ip access-list standard ACL-GESTION
+ permit 10.8.60.50
+ permit 10.8.60.52
+ deny any log
+line con 0
+ exec-timeout 5 0
+line vty 0 15
+ access-class ACL-GESTION in
+ transport input ssh
+ exec-timeout 10 0
+vtp mode transparent
+vlan 10
+ name Administration
+vlan 20
+ name Medical_Consult
+vlan 30
+ name Imagerie_Labo
+vlan 40
+ name VoIP_Cam
+vlan 50
+ name WiFi_Invites
+vlan 60
+ name Serveurs
+vlan 70
+ name Transit_PareFeu
+vlan 98
+ name Bornes_WiFi
+vlan 99
+ name Gestion
+vlan 999
+ name Parking_Natif
+ip routing
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+spanning-tree vlan 1-4094 priority 4096
+ip access-list extended ACL-V10-IN
+ remark Administration : DHCP, AD/DNS, dossier patient, Internet via pare-feu
+ permit udp any eq 68 any eq 67
+ permit ip 10.8.10.0 0.0.0.255 host 10.8.60.10
+ permit tcp 10.8.10.0 0.0.0.255 host 10.8.60.21 eq 443
+ deny ip any 10.0.0.0 0.255.255.255 log
+ permit ip 10.8.10.0 0.0.0.255 any
+ip access-list extended ACL-V20-IN
+ remark Medical : idem + consultation des images sur le PACS
+ permit udp any eq 68 any eq 67
+ permit ip 10.8.20.0 0.0.0.255 host 10.8.60.10
+ permit tcp 10.8.20.0 0.0.0.255 host 10.8.60.20 eq 443
+ permit tcp 10.8.20.0 0.0.0.255 host 10.8.60.21 eq 443
+ deny ip any 10.0.0.0 0.255.255.255 log
+ permit ip 10.8.20.0 0.0.0.255 any
+ip access-list extended ACL-V30-IN
+ remark Imagerie-Labo : DICOM vers PACS, HL7 vers SIL, aucun acces Internet
+ permit udp any eq 68 any eq 67
+ permit udp 10.8.30.0 0.0.0.255 host 10.8.60.10 eq 53
+ permit tcp 10.8.30.0 0.0.0.255 host 10.8.60.10 eq 53
+ permit udp 10.8.30.0 0.0.0.255 host 10.8.60.10 eq 123
+ permit tcp 10.8.30.0 0.0.0.255 host 10.8.60.20 eq 104
+ permit tcp 10.8.30.0 0.0.0.255 host 10.8.60.20 eq 443
+ permit tcp 10.8.30.0 0.0.0.255 host 10.8.60.21 eq 2575
+ deny ip any any log
+ip access-list extended ACL-V40-IN
+ remark Telephones .1-.127 vers IPBX ; cameras .128-.254 : reponses RTSP seulement
+ permit udp any eq 68 any eq 67
+ permit udp 10.8.40.0 0.0.0.255 host 10.8.60.10 eq 123
+ permit udp 10.8.40.0 0.0.0.127 host 10.8.60.10 eq 53
+ permit tcp 10.8.40.0 0.0.0.127 host 10.8.60.30 eq 5061
+ permit udp 10.8.40.0 0.0.0.127 host 10.8.60.30 range 16384 32767
+ permit tcp 10.8.40.128 0.0.0.127 eq 554 host 10.8.60.40 established
+ permit tcp 10.8.40.128 0.0.0.127 eq 443 host 10.8.60.40 established
+ deny ip any any log
+ip access-list extended ACL-V98-IN
+ remark Bornes : DHCP, DNS, CAPWAP vers controleur
+ permit udp any eq 68 any eq 67
+ permit udp 10.8.98.0 0.0.0.255 host 10.8.60.10 eq 53
+ permit udp 10.8.98.0 0.0.0.255 host 10.8.60.51 range 5246 5247
+ deny ip any any log
+ip access-list extended ACL-V99-IN
+ remark Gestion : journaux, RADIUS, NTP et reponses SSH/SNMP
+ permit tcp 10.8.99.0 0.0.0.255 eq 22 host 10.8.60.50 established
+ permit tcp 10.8.99.0 0.0.0.255 eq 22 host 10.8.60.52 established
+ permit udp 10.8.99.0 0.0.0.255 eq 161 host 10.8.60.50
+ permit udp 10.8.99.0 0.0.0.255 host 10.8.60.50 eq 514
+ permit udp 10.8.99.0 0.0.0.255 host 10.8.60.11 range 1812 1813
+ permit udp 10.8.99.0 0.0.0.255 host 10.8.60.10 eq 123
+ deny ip any any log
+ip access-list extended ACL-V60-IN
+ remark Serveurs : reponses, flux AD et connexions d exploitation identifiees
+ permit tcp 10.8.60.0 0.0.0.255 any established
+ permit udp host 10.8.60.10 eq 67 any eq 67
+ permit udp host 10.8.60.10 eq 53 any
+ permit udp host 10.8.60.10 eq 123 any
+ permit ip host 10.8.60.10 10.8.10.0 0.0.0.255
+ permit ip host 10.8.60.10 10.8.20.0 0.0.0.255
+ permit udp host 10.8.60.11 range 1812 1813 10.8.99.0 0.0.0.255
+ permit udp host 10.8.60.30 10.8.40.0 0.0.0.127 range 16384 32767
+ permit tcp host 10.8.60.40 10.8.40.128 0.0.0.127 eq 554
+ permit tcp host 10.8.60.40 10.8.40.128 0.0.0.127 eq 443
+ permit udp host 10.8.60.51 range 5246 5247 10.8.98.0 0.0.0.255
+ permit udp host 10.8.60.50 10.8.99.0 0.0.0.255 eq 161
+ permit tcp host 10.8.60.50 10.8.99.0 0.0.0.255 eq 22
+ permit tcp host 10.8.60.52 10.8.99.0 0.0.0.255 eq 22
+ deny ip any 10.0.0.0 0.255.255.255 log
+ permit ip 10.8.60.0 0.0.0.255 any
+interface Vlan10
+ description Passerelle Administration
+ ip address 10.8.10.1 255.255.255.0
+ ip helper-address 10.8.60.10
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V10-IN in
+ no shutdown
+interface Vlan20
+ description Passerelle Medical_Consult
+ ip address 10.8.20.1 255.255.255.0
+ ip helper-address 10.8.60.10
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V20-IN in
+ no shutdown
+interface Vlan30
+ description Passerelle Imagerie_Labo
+ ip address 10.8.30.1 255.255.255.0
+ ip helper-address 10.8.60.10
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V30-IN in
+ no shutdown
+interface Vlan40
+ description Passerelle VoIP_Cam
+ ip address 10.8.40.1 255.255.255.0
+ ip helper-address 10.8.60.10
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V40-IN in
+ no shutdown
+interface Vlan60
+ description Passerelle Serveurs
+ ip address 10.8.60.1 255.255.255.0
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V60-IN in
+ no shutdown
+interface Vlan98
+ description Passerelle Bornes_WiFi
+ ip address 10.8.98.1 255.255.255.0
+ ip helper-address 10.8.60.10
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V98-IN in
+ no shutdown
+interface Vlan99
+ description Passerelle Gestion
+ ip address 10.8.99.1 255.255.255.0
+ no ip redirects
+ no ip proxy-arp
+ ip verify unicast source reachable-via rx
+ ip access-group ACL-V99-IN in
+ no shutdown
+interface Vlan70
+ description Transit vers le pare-feu
+ ip address 10.8.70.1 255.255.255.248
+ no ip redirects
+ no shutdown
+interface Vlan1
+ no ip address
+ shutdown
+ip route 0.0.0.0 0.0.0.0 10.8.70.2
+interface range TwentyFiveGigE1/0/1 , TwentyFiveGigE2/0/1
+ description Vers SW-RDC
+ channel-group 1 mode active
+ udld port aggressive
+interface Port-channel1
+ description TRUNK vers SW-RDC
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,40,50,98,99
+ switchport nonegotiate
+ spanning-tree guard root
+interface range TwentyFiveGigE1/0/2 , TwentyFiveGigE2/0/2
+ description Vers SW-TR1
+ channel-group 2 mode active
+ udld port aggressive
+interface Port-channel2
+ description TRUNK vers SW-TR1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,40,50,98,99
+ switchport nonegotiate
+ spanning-tree guard root
+interface range TwentyFiveGigE1/0/3 , TwentyFiveGigE2/0/3
+ description Vers SW-TR2
+ channel-group 3 mode active
+ udld port aggressive
+interface Port-channel3
+ description TRUNK vers SW-TR2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,40,50,98,99
+ switchport nonegotiate
+ spanning-tree guard root
+interface range TwentyFiveGigE1/0/4 , TwentyFiveGigE2/0/4
+ description Vers SW-TR3-Imagerie
+ channel-group 4 mode active
+ udld port aggressive
+interface Port-channel4
+ description TRUNK vers SW-TR3-Imagerie
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 20,30,40,50,98,99
+ switchport nonegotiate
+ spanning-tree guard root
+interface range TwentyFiveGigE1/0/9 , TwentyFiveGigE2/0/9
+ description Vers pare-feu PF-A
+ channel-group 9 mode active
+interface Port-channel9
+ description TRUNK vers PF-A
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 50,70
+ switchport nonegotiate
+ spanning-tree portfast trunk
+interface range TwentyFiveGigE1/0/10 , TwentyFiveGigE2/0/10
+ description Vers pare-feu PF-B
+ channel-group 10 mode active
+interface Port-channel10
+ description TRUNK vers PF-B
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 50,70
+ switchport nonegotiate
+ spanning-tree portfast trunk
+interface range TwentyFiveGigE1/0/13 , TwentyFiveGigE2/0/13
+ description Vers hyperviseur 1
+ switchport mode access
+ switchport access vlan 60
+ channel-group 13 mode active
+interface Port-channel13
+ description Serveurs
+ switchport mode access
+ switchport access vlan 60
+ spanning-tree portfast
+end

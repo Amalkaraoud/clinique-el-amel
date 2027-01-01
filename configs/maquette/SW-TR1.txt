@@ -1,0 +1,249 @@
+! Clinique El-Amel - Maquette Packet Tracer - SW-TR1
+! Batiment A - Etage 1 - TR1
+! Realise par Amal Karaoud & Mahdi Ghozzi
+!
+enable
+configure terminal
+hostname SW-TR1
+no ip domain-lookup
+service password-encryption
+vtp mode transparent
+vlan 10
+ name Administration
+exit
+vlan 20
+ name Medical_Consult
+exit
+vlan 30
+ name Imagerie_Labo
+exit
+vlan 40
+ name VoIP_Cam
+exit
+vlan 50
+ name WiFi_Invites
+exit
+vlan 99
+ name Gestion
+exit
+vlan 999
+ name Parking_Natif
+exit
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+spanning-tree vlan 10,20,30,40,50,99 priority 4096
+interface FastEthernet0/1
+ description PC1-ADMIN
+ switchport mode access
+ switchport access vlan 10
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+exit
+interface FastEthernet0/2
+ description PC2-CONSULT
+ switchport mode access
+ switchport access vlan 20
+ switchport nonegotiate
+ switchport port-security
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+exit
+interface FastEthernet0/3
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/4
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/5
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/6
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/7
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/8
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/9
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/10
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/11
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/12
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/13
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/14
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/15
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/16
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/17
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/18
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/19
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/20
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/21
+ description RESERVE-VOIP-CAM
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/22
+ description RESERVE-VOIP-CAM
+ switchport mode access
+ switchport access vlan 40
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/23
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface FastEthernet0/24
+ description INUTILISE
+ switchport mode access
+ switchport access vlan 999
+ switchport nonegotiate
+ shutdown
+exit
+interface GigabitEthernet0/1
+ description TRUNK vers SW-TR2 Gi0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,99
+ switchport nonegotiate
+ no shutdown
+exit
+interface GigabitEthernet0/2
+ description TRUNK vers SW-TR3-Imagerie Gi0/1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,99
+ switchport nonegotiate
+ no shutdown
+exit
+interface Vlan1
+ shutdown
+exit
+interface Vlan99
+ description Administration du commutateur
+ ip address 10.8.99.11 255.255.255.0
+ no shutdown
+exit
+ip default-gateway 10.8.99.1
+banner motd #Clinique El-Amel - Acces reserve au personnel autorise#
+line vty 0 4
+ no password
+ login
+ transport input none
+exit
+line vty 5 15
+ login
+ transport input none
+exit
+end
+write memory
