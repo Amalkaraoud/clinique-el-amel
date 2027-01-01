@@ -7,7 +7,7 @@ Remplacement d'un réseau « à plat » par une architecture à cœur réduit re
 
 ## Ouvrir les livrables
 
-- **[Dossier technique (PDF)](docs/Dossier_Technique.pdf)** : s'ouvre directement dans GitHub
+- **[Dossier technique (PDF)](docs/Dossier_Technique.pdf)** 
 - **[Maquette Packet Tracer (PKT)](maquette/Clinique_El-Amel_public.pkt?raw=true)** : se télécharge, puis s'ouvre avec Cisco Packet Tracer 9.0.1
 
 ![Maquette dans Packet Tracer](docs/captures/topologie.png)
