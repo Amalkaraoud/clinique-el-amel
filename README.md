@@ -1,3 +1,11 @@
+<div align="center">
+
+<p><img src="assets/logo-fss.png" alt="Logo de la Faculté des Sciences de Sfax" width="96"></p>
+
+# Conception des réseaux
+
+</div>
+
 # Clinique El-Amel – Architecture réseau
 
 Projet réalisé par **Amal Karaoud** et **Mahdi Ghozzi**
